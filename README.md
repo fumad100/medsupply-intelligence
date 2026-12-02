@@ -15,6 +15,8 @@ MedSupply Intelligence is an evidence-aware analytics prototype for exploring wh
 - A richer Streamlit medicine explorer (`streamlit run app.py`)
 - A chunked pipeline for NHSBSA's very large English Prescribing Dataset
 - A transparent 0–100 screening score, SQL database and test suite
+- Six-month ETS prescription-demand forecasts for every eligible medicine
+- A time-split descriptive benchmark for current US FDA presentation status
 - Live US FDA shortage context kept visibly separate from UK analysis
 - A [Medium-ready case study](MEDIUM_ARTICLE.md)
 
@@ -29,6 +31,8 @@ The project uses two lanes:
 
 This is a stronger portfolio decision than training a high-scoring model against an invalid target.
 
+The included FDA classifier answers a narrower descriptive question: whether a presentation is marked `Current` in the downloaded US snapshot. It uses presentation descriptors and prior-record counts with a chronological 80/20 split. The snapshot lacks reliable historical resolution dates and non-shortage controls, so this is a methodological benchmark—not a future-event or onset model.
+
 ## Quick start
 
 ```bash
@@ -36,6 +40,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 make demo
+make model
 make dashboard
 make test
 make run

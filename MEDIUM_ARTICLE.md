@@ -39,6 +39,10 @@ Each feature is converted to a percentile rank, which reduces sensitivity to ext
 
 That distinction matters. The system says **“look here”**, not **“this medicine is unavailable.”**
 
+## A benchmark that demonstrates the limitation
+
+I also built a chronological logistic-regression benchmark using the openFDA snapshot. It classifies whether an already-listed US presentation is marked `Current`, rather than pretending to predict shortage onset. On the latest build it achieved an average precision of about 0.075 and ROC AUC of about 0.59 on the final 20% of records. Those weak results are useful: presentation descriptors and a present-day status snapshot are not a substitute for longitudinal event data. The benchmark is included for reproducibility, not promoted as a deployable model.
+
 ## What I would model with better labels
 
 If reliable UK medicine-level shortage histories became available, I would build a medicine-month panel and define an outcome such as “new supply disruption within the next three months.” All features would be lagged so the model could not see the future. Evaluation would use rolling temporal splits, precision-recall AUC, recall among the highest-risk medicines and calibration—not a random train/test split or accuracy alone.

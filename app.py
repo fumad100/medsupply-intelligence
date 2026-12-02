@@ -9,23 +9,31 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from medsupply.config import PROCESSED_DIR
+from medsupply.demo import generate_demo_monthly
+from medsupply.features import build_latest_features
+from medsupply.forecasting import forecast_demand
+from medsupply.scoring import add_pressure_score
 
 st.set_page_config(page_title="MedSupply Intelligence", page_icon="💊", layout="wide")
 
 
 @st.cache_data
 def load_data():
-    monthly = pd.read_csv(PROCESSED_DIR / "medicine_month.csv", parse_dates=["month"])
-    pressure = pd.read_csv(PROCESSED_DIR / "pressure_scores.csv", parse_dates=["latest_month"])
-    fda = pd.read_csv(PROCESSED_DIR / "fda_shortages.csv")
+    if (PROCESSED_DIR / "medicine_month.csv").exists():
+        monthly = pd.read_csv(PROCESSED_DIR / "medicine_month.csv", parse_dates=["month"])
+        pressure = pd.read_csv(PROCESSED_DIR / "pressure_scores.csv", parse_dates=["latest_month"])
+    else:
+        # Makes a fresh Streamlit Cloud checkout immediately runnable.
+        monthly = generate_demo_monthly()
+        pressure = add_pressure_score(build_latest_features(monthly))
+    if (PROCESSED_DIR / "fda_shortages.csv").exists():
+        fda = pd.read_csv(PROCESSED_DIR / "fda_shortages.csv")
+    else:
+        fda = pd.DataFrame(columns=["generic_name", "status"])
     return monthly, pressure, fda
 
 
-try:
-    monthly, pressure, fda = load_data()
-except FileNotFoundError:
-    st.error("Data assets are missing. Run `make demo` first.")
-    st.stop()
+monthly, pressure, fda = load_data()
 
 st.title("MedSupply Intelligence")
 st.caption("Evidence-aware medicine supply-pressure screening · UK descriptive signals + US FDA shortage context")
@@ -76,6 +84,14 @@ with tab_medicine:
         legend=dict(orientation="h"), height=480,
     )
     st.plotly_chart(fig, use_container_width=True)
+    history = selected.set_index("month")["items"]
+    future = forecast_demand(history, periods=6)
+    forecast_fig = go.Figure()
+    forecast_fig.add_trace(go.Scatter(x=selected["month"], y=selected["items"], name="History"))
+    forecast_fig.add_trace(go.Scatter(x=future["month"], y=future["forecast_items"], name="Illustrative forecast", line=dict(dash="dash")))
+    forecast_fig.update_layout(title="Six-month prescription demand forecast", yaxis_title="Items", height=380)
+    st.plotly_chart(forecast_fig, use_container_width=True)
+    st.caption(f"Method: {future['method'].iloc[0]}. Forecasts demand—not supply availability.")
 
 with tab_method:
     st.markdown("""

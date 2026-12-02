@@ -13,4 +13,5 @@ data/processed/*
 artifacts/*
 !artifacts/.gitkeep
 *.db
+outputs/
 
